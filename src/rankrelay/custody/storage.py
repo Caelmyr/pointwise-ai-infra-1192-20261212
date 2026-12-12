@@ -58,6 +58,31 @@ class Writer:
                                "ORDER BY serial LIMIT ?", (after, limit))
         return [Event(*row) for row in rows]
 
+    def list_documents(self, namespace):
+        """Load and checksum every document in one namespace, key ordered."""
+        rows = self.db.execute(
+            "SELECT namespace,key,digest,body FROM documents WHERE namespace=? ORDER BY key",
+            (namespace,)).fetchall()
+        documents = []
+        for namespace_name, key, digest, body in rows:
+            document = StoredDocument(namespace_name, key, digest, json.loads(body))
+            document.verify()
+            documents.append(document)
+        return documents
+
+    def replace_document(self, namespace, key, document, action):
+        """Explicit operator-mediated migration rewrite, journaled once.
+
+        Normal workflow records are immutable; this exists solely to attach a
+        provenance commitment to a legacy request after the operator attests its
+        original release.  The rewrite and its journal event commit together.
+        """
+        value = StoredDocument.make(namespace, key, document)
+        self.db.execute("UPDATE documents SET digest=?, body=? WHERE namespace=? AND key=?",
+                        (value.digest, canonical(document), namespace, key))
+        self.add_event(action, f"{namespace}/{key}", value.digest)
+        return value
+
 
 class Storage:
     def __init__(self, path):

@@ -15,7 +15,14 @@ def invoke(workbench, method, path, document):
         return 200, workbench.action(route.action, document)
     except (KeyError, ValueError) as error:
         status, category = translate(error)
-        return status, {"error": category, "detail": str(error)}
+        response = {"error": category, "detail": str(error)}
+        code = getattr(error, "code", None)
+        if code:
+            response["code"] = code
+        details = getattr(error, "details", None)
+        if details is not None:
+            response["details"] = details
+        return status, response
 
 
 def handler_factory(workbench):

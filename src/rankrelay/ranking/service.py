@@ -10,17 +10,19 @@ def rank(request, release, archive):
     query = Search.parse(request)
     if release["archive"] != archive["digest"] or release["generation"] != archive["generation"]:
         raise ValueError("release and score archive do not match")
+    evidence = release.get("evidence_binding")
     availability = capabilities(release, query.min_heads)
     if not availability["available"]:
         return response(query.document(), release, archive, [], "unavailable",
                         {"reason": "not-enough-heads", "required": query.min_heads,
-                         "available": len(availability["heads"])})
+                         "available": len(availability["heads"]),
+                         "available_heads": availability["heads"]}, evidence=evidence)
     _, candidates, counts, exclusions = selection(archive, query, availability["heads"])
     ranked = take(candidates, distribution(release["weights"]), query.top)
     rows = [item.document(position) for position, item in enumerate(ranked, 1)]
     return response(query.document(), release, archive, rows, "served",
                     {"eligible": len(candidates), "exclusions": counts,
-                     "coverage": evaluate_coverage(rows, query.top)})
+                     "coverage": evaluate_coverage(rows, query.top)}, evidence=evidence)
 
 
 def contrast(first, second):

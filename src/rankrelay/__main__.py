@@ -42,7 +42,14 @@ def main():
         print(json.dumps(output, ensure_ascii=False, sort_keys=True))
         return 0
     except (ValueError, KeyError) as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        payload = {"error": str(exc)}
+        code = getattr(exc, "code", None)
+        if code:
+            payload["code"] = code
+        details = getattr(exc, "details", None)
+        if details is not None:
+            payload["details"] = details
+        print(json.dumps(payload, ensure_ascii=False), file=sys.stderr)
         return 2
 
 

@@ -18,11 +18,12 @@ class RankedItem:
                 "head_contributions": {head: as_decimal(value) for head, value in self.used}}
 
 
-def response(request, release, archive, results, status, details):
+def response(request, release, archive, results, status, details, evidence=None):
     body = {"request": request, "release": release["id"], "release_digest": release["digest"],
             "generation": release["generation"], "archive": archive["digest"],
             "archive_serial": archive["serial"], "heads": sorted(release["weights"]),
-            "status": status, "items": results, "details": details}
+            "status": status, "items": results, "details": details,
+            "evidence": evidence}
     return body | {"receipt": fingerprint(body)}
 
 

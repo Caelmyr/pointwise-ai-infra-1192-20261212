@@ -2,6 +2,7 @@
 from rankrelay.common import fingerprint, integer
 from .contracts import Observation, Run
 from .revisions import block_views, observation_index, select_latest, totals
+from .variance import evaluate as independent_variance_report
 
 MAX_ENTRIES = 50_000
 
